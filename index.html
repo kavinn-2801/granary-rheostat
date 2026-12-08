@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="GRANARY RHEOSTAT — A 2D industrial electrical puzzle game where you regulate circuit resistance to power granary machinery across ten handcrafted levels." />
+  <title>GRANARY RHEOSTAT — Industrial Electrical Puzzle Game</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/menu.css" />
+  <link rel="stylesheet" href="css/game.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== MAIN MENU SCREEN ==================== -->
+    <section id="menu-screen" class="screen active" aria-label="Main Menu">
+      <canvas id="menu-bg-canvas" aria-hidden="true"></canvas>
+      <div class="menu-vignette" aria-hidden="true"></div>
+
+      <div class="menu-content">
+        <img src="assets/backgrounds/granary-emblem.svg" alt="" class="menu-emblem-bg" aria-hidden="true" />
+
+        <div class="menu-logo-wrap">
+          <img src="assets/images/logo.svg" alt="GRANARY RHEOSTAT" class="menu-logo-img" />
+          <p class="menu-subtitle">Industrial Electrical Control &amp; Grain Logistics Puzzle</p>
+        </div>
+
+        <div class="menu-stats-strip" id="menu-stats-strip">
+          <div class="stat-chip">Level Progress: <strong id="menu-unlocked-stat">1 / 10</strong></div>
+          <div class="stat-chip">Total Stars: <strong id="menu-stars-stat">0 / 30</strong></div>
+          <div class="stat-chip">Total Score: <strong id="menu-score-stat">0</strong></div>
+        </div>
+
+        <nav class="menu-panel" aria-label="Main Menu Actions">
+          <button id="btn-start-game" class="btn btn-primary menu-btn" type="button">
+            <span>Start Game</span>
+            <span class="menu-btn-sub" id="btn-start-sub">LVL 1</span>
+          </button>
+          <button id="btn-level-select" class="btn menu-btn" type="button">
+            <span>Level Select</span>
+            <span class="menu-btn-sub">10 STAGES</span>
+          </button>
+          <button id="btn-how-to-play" class="btn menu-btn" type="button">
+            <span>How To Play</span>
+            <span class="menu-btn-sub">GUIDE &amp; LAB</span>
+          </button>
+          <button id="btn-settings" class="btn menu-btn" type="button">
+            <span>Settings</span>
+            <span class="menu-btn-sub">AUDIO &amp; DATA</span>
+          </button>
+          <button id="btn-exit-game" class="btn btn-ghost menu-btn" type="button">
+            <span>Exit</span>
+            <span class="menu-btn-sub">STANDBY</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- ==================== GAMEPLAY SCREEN ==================== -->
+    <section id="game-screen" class="screen" aria-label="Gameplay Screen">
+      <header class="hud-top">
+        <div class="hud-brand">
+          <img src="assets/icons/favicon.svg" alt="Granary Rheostat" class="hud-brand-icon" />
+          <div class="hud-level-meta">
+            <span class="hud-level-tag" id="hud-level-tag">LEVEL 01 / 10</span>
+            <span class="hud-level-name" id="hud-level-name">FIRST GRAIN</span>
+          </div>
+        </div>
+
+        <div class="hud-stats">
+          <div class="hud-pill">Score: <strong id="hud-score">0</strong></div>
+          <div class="hud-pill">Target: <strong id="hud-progress-pct">0%</strong></div>
+          <div class="hud-pill" id="hud-rheo-pill">R: <strong id="hud-rheo-val">-- &Omega;</strong></div>
+          <div class="hud-pill hidden" id="hud-timer-pill">Time: <strong id="hud-timer-val">02:00</strong></div>
+          <div class="hud-pill">Est. Stars: <strong id="hud-est-stars">&#9733;&#9733;&#9733;</strong></div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="hud-btn-audio" class="hud-icon-btn" type="button" title="Toggle Audio">Sound: ON</button>
+          <button id="hud-btn-restart" class="hud-icon-btn" type="button" title="Restart Level (R)">Restart</button>
+          <button id="hud-btn-pause" class="hud-icon-btn" type="button" title="Pause (ESC)">Pause</button>
+        </div>
+      </header>
+
+      <main class="game-workspace">
+        <div class="canvas-stage" id="canvas-stage">
+          <canvas id="game-canvas" width="1200" height="720"></canvas>
+          <button id="canvas-prompt-bar" class="canvas-prompt-bar hidden" type="button">
+            Press [E] or Tap to Interact
+          </button>
+        </div>
+
+        <aside class="hud-sidebar" aria-label="Level Objectives and Machine Status">
+          <div class="side-card">
+            <h2 class="side-card-title">
+              <span>Objectives</span>
+              <span id="hud-obj-count">0/0</span>
+            </h2>
+            <ul class="objective-list" id="hud-objectives"></ul>
+          </div>
+
+          <div class="side-card">
+            <h2 class="side-card-title">
+              <span>Production Progress</span>
+              <span id="hud-grain-kg">0 / 100 kg</span>
+            </h2>
+            <div class="progress-bar-wrap">
+              <div class="progress-bar-fill" id="hud-progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="side-card">
+            <h2 class="side-card-title">
+              <span>Machinery Status</span>
+              <span>I = V / R</span>
+            </h2>
+            <div class="machine-mini-list" id="hud-machine-list"></div>
+          </div>
+
+          <div class="side-card">
+            <h2 class="side-card-title"><span>Field Guidance</span></h2>
+            <p class="guidance-text" id="hud-guidance"></p>
+          </div>
+        </aside>
+      </main>
+
+      <!-- Touch Controls for Mobile & Tablet -->
+      <footer class="touch-controls" id="touch-controls" aria-label="Touch Controls">
+        <div class="dpad-grid">
+          <button class="dpad-btn dpad-up" data-dir="up" type="button" aria-label="Move Up">&#9650;</button>
+          <button class="dpad-btn dpad-left" data-dir="left" type="button" aria-label="Move Left">&#9664;</button>
+          <div class="dpad-btn dpad-center">&#9679;</div>
+          <button class="dpad-btn dpad-right" data-dir="right" type="button" aria-label="Move Right">&#9654;</button>
+          <button class="dpad-btn dpad-down" data-dir="down" type="button" aria-label="Move Down">&#9660;</button>
+        </div>
+
+        <div class="touch-action-cluster">
+          <button id="touch-btn-interact" class="touch-interact-btn" type="button">INTERACT [E]</button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ==================== OVERLAYS & MODALS ==================== -->
+
+    <!-- Level Select Modal -->
+    <div id="modal-levels" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-levels-title">
+      <div class="modal-card wide">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modal-levels-title">Select Granary Sector (10 Levels)</h2>
+          <button class="modal-close" data-close-modal="modal-levels" type="button" aria-label="Close">&times;</button>
+        </div>
+        <div class="level-grid" id="level-select-grid"></div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" data-close-modal="modal-levels" type="button">Back to Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- How To Play Interactive Modal -->
+    <div id="modal-tutorial" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-tutorial-title">
+      <div class="modal-card wide">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modal-tutorial-title">Engineer Manual &amp; Rheostat Lab</h2>
+          <button class="modal-close" data-close-modal="modal-tutorial" type="button" aria-label="Close">&times;</button>
+        </div>
+
+        <div class="tutorial-tabs" role="tablist">
+          <button class="tutorial-tab active" data-tut-tab="basics" type="button">Movement &amp; Controls</button>
+          <button class="tutorial-tab" data-tut-tab="ohm" type="button">Ohm's Law &amp; Machines</button>
+          <button class="tutorial-tab" data-tut-tab="sandbox" type="button">Interactive Rheostat Lab</button>
+          <button class="tutorial-tab" data-tut-tab="logistics" type="button">Conveyors &amp; Scoring</button>
+        </div>
+
+        <div id="tut-pane-basics" class="tutorial-section">
+          <div class="tutorial-card tutorial-diagram-wrap">
+            <img src="assets/characters/engineer-portrait.svg" alt="Granary Engineer" width="90" height="90" />
+            <div>
+              <h3>Chief Granary Engineer Controls</h3>
+              <p><strong>Desktop:</strong> Move with <code>W A S D</code> or <code>Arrow Keys</code>. Press <code>E</code> (or click an adjacent object) to interact with rheostat consoles, switches, diverters, and hoppers. Press <code>ESC</code> to pause or <code>R</code> to restart.</p>
+              <p><strong>Mobile / Tablet:</strong> Use the on-screen directional pad to walk and tap <strong>INTERACT</strong> (or tap the glowing prompt/panel directly) to operate controls.</p>
+            </div>
+          </div>
+          <div class="tutorial-card">
+            <h3>Level Objectives &amp; Flow</h3>
+            <ul>
+              <li>Inspect the <strong>Objectives</strong> checklist on the right HUD to see required machines, switches, and grain kg targets.</li>
+              <li>Ensure every required power breaker switch is <strong>ON</strong> and diverter gates route grain to the right bin.</li>
+              <li>Adjust each Rheostat Console until current falls inside the green target band, then feed grain to reach 100% production!</li>
+            </ul>
+          </div>
+        </div>
+
+        <div id="tut-pane-ohm" class="tutorial-section hidden">
+          <div class="tutorial-card">
+            <h3>Understanding I = V / R</h3>
+            <div class="tutorial-diagram-wrap">
+              <img src="assets/images/circuit-diagram.svg" alt="Series DC Rheostat Circuit Diagram" />
+            </div>
+            <ul>
+              <li><strong>Supply Voltage (V):</strong> Electrical pressure driving current through the granary line.</li>
+              <li><strong>Total Resistance (R):</strong> Sum of your Rheostat setting plus any motor winding or ballast resistor (<code>R_total = R_rheo + R_motor + R_ballast</code>).</li>
+              <li><strong>Current (I):</strong> Calculated as <code>I = V / R_total</code> in Amperes (A).</li>
+              <li><strong>Too High Resistance &rarr; INSUFFICIENT POWER:</strong> Current drops below minimum; machine stalls. <em>Lower resistance</em> to raise current.</li>
+              <li><strong>Too Low Resistance &rarr; OVERLOAD:</strong> Excess current overheats windings! <em>Raise resistance</em> immediately before Overload Protection trips the breaker.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div id="tut-pane-sandbox" class="tutorial-section hidden">
+          <div class="tutorial-sandbox">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+              <strong>Practice Lab: Target Current 4.0 A &ndash; 6.0 A (V = 120 V, R_motor = 4 &Omega;)</strong>
+              <span id="tut-sb-badge" class="badge badge-insufficient">INSUFFICIENT POWER</span>
+            </div>
+            <div class="sandbox-metrics">
+              <div class="metric-box"><span class="metric-label">Rheostat</span><span class="metric-value" id="tut-sb-rheo">46 &Omega;</span></div>
+              <div class="metric-box"><span class="metric-label">Total R</span><span class="metric-value" id="tut-sb-rtotal">50 &Omega;</span></div>
+              <div class="metric-box"><span class="metric-label">Current (I)</span><span class="metric-value" id="tut-sb-amp">2.40 A</span></div>
+              <div class="metric-box"><span class="metric-label">Target R_rheo</span><span class="metric-value" style="color:#34d399;">16 &ndash; 26 &Omega;</span></div>
+            </div>
+            <input id="tut-sb-slider" type="range" min="5" max="60" value="46" class="rheo-slider" />
+            <div class="rheo-stepper-row">
+              <button class="btn btn-sm" id="tut-sb-m5" type="button">-5 &Omega;</button>
+              <button class="btn btn-sm" id="tut-sb-m1" type="button">-1 &Omega;</button>
+              <button class="btn btn-sm" id="tut-sb-p1" type="button">+1 &Omega;</button>
+              <button class="btn btn-sm" id="tut-sb-p5" type="button">+5 &Omega;</button>
+            </div>
+            <p id="tut-sb-msg" class="feedback-banner state-insufficient" style="margin:0;">
+              Current is 2.40 A (below 4.0 A). Decrease resistance toward 16-26 &Omega; to reach safe operating power!
+            </p>
+          </div>
+        </div>
+
+        <div id="tut-pane-logistics" class="tutorial-section hidden">
+          <div class="tutorial-card">
+            <h3>Switches, Conveyors &amp; Three-Star Scoring</h3>
+            <ul>
+              <li><strong>Breaker &amp; Feed Switches:</strong> Energize machines and open grain hoppers.</li>
+              <li><strong>Diverter Gates:</strong> Redirect moving grain between multiple storage silos—never contaminate the wrong silo!</li>
+              <li><strong>Ballast &amp; Voltage Tap Switches:</strong> Advanced stages require adding a ballast resistor or switching between 120 V and 240 V taps.</li>
+              <li><strong>Scoring &amp; Stars:</strong> Complete objectives cleanly without overload trips, wrong bin transfers, or excessive failed attempts to earn <strong>3 Stars</strong>!</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="tut-start-btn" type="button">Start Playing</button>
+          <button class="btn btn-ghost" data-close-modal="modal-tutorial" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modal-settings-title">System &amp; Audio Settings</h2>
+          <button class="modal-close" data-close-modal="modal-settings" type="button" aria-label="Close">&times;</button>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <strong>Background Music</strong>
+            <span>Enable procedural industrial synthesizer soundtrack</span>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="set-music-enabled" checked />
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <strong>Sound Effects</strong>
+            <span>Switches, rheostat clicks, machines, grain &amp; alerts</span>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="set-sfx-enabled" checked />
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <strong>Master Volume</strong>
+            <span id="set-master-pct">80%</span>
+          </div>
+          <input type="range" id="set-master-vol" min="0" max="100" value="80" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <strong>Music Volume</strong>
+            <span id="set-music-pct">55%</span>
+          </div>
+          <input type="range" id="set-music-vol" min="0" max="100" value="55" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <strong>Sound Effects Volume</strong>
+            <span id="set-sfx-pct">85%</span>
+          </div>
+          <input type="range" id="set-sfx-vol" min="0" max="100" value="85" />
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <strong>Control Scheme</strong>
+            <span>Choose desktop key preset or enable touch controls</span>
+          </div>
+          <select id="set-control-scheme" class="btn btn-sm" style="text-transform:none;">
+            <option value="wasd_arrows">WASD + Arrows (Standard)</option>
+            <option value="arrows_space">Arrows + Space Interact</option>
+          </select>
+        </div>
+
+        <div class="control-row">
+          <div class="control-label">
+            <strong>On-Screen Touch Controls</strong>
+            <span>Show D-pad &amp; Interact button (auto-enabled on touch devices)</span>
+          </div>
+          <select id="set-touch-mode" class="btn btn-sm" style="text-transform:none;">
+            <option value="auto">Auto Detect</option>
+            <option value="on">Always Show</option>
+            <option value="off">Hide</option>
+          </select>
+        </div>
+
+        <div class="control-row" style="border-color:rgba(239,68,68,0.45);">
+          <div class="control-label">
+            <strong>Reset Saved Progress</strong>
+            <span>Clears unlocked levels, stars, and high scores</span>
+          </div>
+          <button id="btn-reset-progress" class="btn btn-danger btn-sm" type="button">Reset Data</button>
+        </div>
+
+        <div id="reset-confirm-box" class="feedback-banner state-overload hidden" style="margin-top:0.5rem;">
+          <p style="margin:0 0 0.6rem 0;">Confirm permanent reset of all level progress, scores, and stars?</p>
+          <div style="display:flex;gap:0.5rem;justify-content:flex-end;">
+            <button id="btn-reset-cancel" class="btn btn-ghost btn-sm" type="button">Cancel</button>
+            <button id="btn-reset-confirm" class="btn btn-danger btn-sm" type="button">Confirm Reset</button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-primary" data-close-modal="modal-settings" type="button">Save &amp; Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exit Standby Modal -->
+    <div id="modal-exit" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-exit-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modal-exit-title">Shift Standby &amp; Exit</h2>
+          <button class="modal-close" data-close-modal="modal-exit" type="button" aria-label="Close">&times;</button>
+        </div>
+        <div class="exit-farewell">
+          <img src="assets/characters/engineer-portrait.svg" alt="Granary Engineer" />
+          <p id="exit-message" style="margin:0;color:var(--text-secondary);line-height:1.5;">
+            All granary progress and calibration records are safely saved in your browser. Because browser security prevents pages from closing tabs automatically, you can safely close this tab or resume your shift anytime.
+          </p>
+        </div>
+        <div class="modal-actions" style="justify-content:center;">
+          <button id="btn-confirm-standby" class="btn btn-danger" type="button">Enter Shift Standby</button>
+          <button class="btn btn-primary" data-close-modal="modal-exit" type="button">Return to Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rheostat Interactive Control Panel Modal -->
+    <div id="modal-rheostat" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rheo-modal-title">
+      <div class="modal-card wide">
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title" id="rheo-modal-title">Rheostat Console R1</h2>
+            <span id="rheo-machine-subtitle" style="font-size:0.84rem;color:var(--text-muted);">Linked Machine: Grain Cleaner</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.6rem;">
+            <span id="rheo-state-badge" class="badge badge-off">OFF</span>
+            <button class="modal-close" data-close-modal="modal-rheostat" type="button" aria-label="Close">&times;</button>
+          </div>
+        </div>
+
+        <div class="rheostat-panel-grid">
+          <div class="rheo-dial-box">
+            <div class="rheo-gauge-ring" id="rheo-gauge-ring">
+              <span class="rheo-ohm-label" id="rheo-knob-label">Resistance</span>
+              <span class="rheo-ohm-readout" id="rheo-ohm-value">24 &Omega;</span>
+              <span class="rheo-ohm-label" id="rheo-bounds-label">Range: 5 - 60 &Omega;</span>
+            </div>
+
+            <input id="rheo-slider" class="rheo-slider" type="range" min="5" max="60" step="1" value="24" />
+
+            <div class="rheo-stepper-row">
+              <button class="btn btn-sm" id="rheo-btn-m5" type="button">-5 &Omega;</button>
+              <button class="btn btn-sm" id="rheo-btn-m1" type="button">-1 &Omega;</button>
+              <button class="btn btn-sm" id="rheo-btn-p1" type="button">+1 &Omega;</button>
+              <button class="btn btn-sm" id="rheo-btn-p5" type="button">+5 &Omega;</button>
+            </div>
+
+            <div id="rheo-trimmer-wrap" class="hidden" style="width:100%;border-top:1px solid var(--border-steel);padding-top:0.65rem;">
+              <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:0.3rem;">
+                <span style="color:var(--accent-gold);font-weight:700;">Fine Trimmer R_trim</span>
+                <strong id="rheo-trim-val" style="font-family:var(--font-mono);">0 &Omega;</strong>
+              </div>
+              <input id="rheo-trim-slider" class="rheo-slider" type="range" min="0" max="10" step="1" value="0" />
+            </div>
+          </div>
+
+          <div class="rheo-telemetry">
+            <div class="circuit-equation-card">
+              <div class="circuit-eq-line" id="rheo-eq-line">I = 120 V / 24 &Omega; = 5.00 A</div>
+              <div class="circuit-eq-sub" id="rheo-eq-breakdown">V = 120 V | R_rheo = 24 &Omega; | R_motor = 0 &Omega; | R_ballast = 0 &Omega;</div>
+            </div>
+
+            <div class="sandbox-metrics">
+              <div class="metric-box">
+                <span class="metric-label">Actual Current</span>
+                <span class="metric-value" id="rheo-amp-value">5.00 A</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">Target Current</span>
+                <span class="metric-value" id="rheo-target-amp" style="color:#34d399;">4.0 - 6.0 A</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">Target Rheostat</span>
+                <span class="metric-value" id="rheo-target-ohm" style="color:#38bdf8;">20 - 30 &Omega;</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-label">Thermal Load</span>
+                <span class="metric-value" id="rheo-thermal-val">0%</span>
+              </div>
+            </div>
+
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:var(--text-muted);margin-bottom:0.25rem;">
+                <span>0 A (Insufficient)</span>
+                <span style="color:#34d399;font-weight:700;">Safe Zone</span>
+                <span style="color:#f87171;">Overload</span>
+              </div>
+              <div class="current-meter-track">
+                <div class="current-safe-zone" id="rheo-safe-zone"></div>
+                <div class="current-needle-bar" id="rheo-current-needle"></div>
+              </div>
+            </div>
+
+            <div class="feedback-banner" id="rheo-feedback-banner">
+              Adjust resistance to bring circuit current into the target green band.
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+              <button id="rheo-btn-reset-breaker" class="btn btn-emerald btn-sm hidden" type="button">Reset Tripped Breaker</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-primary" data-close-modal="modal-rheostat" type="button">Done &amp; Return to Floor</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-pause-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modal-pause-title">Shift Paused</h2>
+        </div>
+        <p style="color:var(--text-secondary);margin-top:0;">Operations are held on standby. Resume whenever you are ready.</p>
+        <div class="modal-actions" style="justify-content:stretch;flex-direction:column;">
+          <button id="pause-btn-resume" class="btn btn-primary" type="button">Resume Shift</button>
+          <button id="pause-btn-restart" class="btn" type="button">Restart Level</button>
+          <button id="pause-btn-settings" class="btn" type="button">Settings</button>
+          <button id="pause-btn-menu" class="btn btn-ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Complete Modal -->
+    <div id="modal-complete" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-complete-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modal-complete-title">Sector Completed!</h2>
+        </div>
+        <div class="stars-showcase" id="complete-stars">&#9733;&#9733;&#9733;</div>
+        <p id="complete-message" style="text-align:center;color:var(--text-secondary);margin-top:0;"></p>
+        <div class="summary-grid">
+          <div class="summary-tile"><span class="label">Level Score</span><span class="value" id="complete-score">0</span></div>
+          <div class="summary-tile"><span class="label">Best Score</span><span class="value" id="complete-best">0</span></div>
+          <div class="summary-tile"><span class="label">Total Score</span><span class="value" id="complete-total">0</span></div>
+          <div class="summary-tile"><span class="label">Overloads</span><span class="value" id="complete-overloads">0</span></div>
+        </div>
+        <div class="side-card" style="margin-bottom:0.75rem;">
+          <h3 class="side-card-title">Completed Objectives</h3>
+          <ul class="objective-list" id="complete-objectives-list"></ul>
+        </div>
+        <div class="modal-actions">
+          <button id="complete-btn-menu" class="btn btn-ghost" type="button">Main Menu</button>
+          <button id="complete-btn-levels" class="btn" type="button">Level Select</button>
+          <button id="complete-btn-retry" class="btn" type="button">Retry</button>
+          <button id="complete-btn-next" class="btn btn-primary" type="button">Next Level &rarr;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="modal-gameover" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-gameover-title">
+      <div class="modal-card" style="border-color:var(--accent-red);">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modal-gameover-title" style="color:var(--accent-red-soft);">Operations Halted</h2>
+        </div>
+        <div class="feedback-banner state-overload" id="gameover-reason">
+          Time limit expired before granary restoration completed.
+        </div>
+        <div class="summary-grid">
+          <div class="summary-tile"><span class="label">Level Score</span><span class="value" id="gameover-score">0</span></div>
+          <div class="summary-tile"><span class="label">Progress</span><span class="value" id="gameover-progress">0%</span></div>
+        </div>
+        <div class="modal-actions">
+          <button id="gameover-btn-menu" class="btn btn-ghost" type="button">Main Menu</button>
+          <button id="gameover-btn-retry" class="btn btn-primary" type="button">Retry Level</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Final 10-Level Victory Modal -->
+    <div id="modal-victory" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-victory-title">
+      <div class="modal-card wide victory-confetti" style="border-color:#34d399;">
+        <div class="modal-header">
+          <h2 class="modal-title" id="modal-victory-title" style="color:#34d399;">Master of the Granary! All 10 Sectors Complete</h2>
+        </div>
+        <div class="stars-showcase" id="victory-stars-banner">&#9733; &#9733; &#9733;</div>
+        <p style="text-align:center;color:var(--text-primary);font-size:1rem;line-height:1.5;margin-top:0;">
+          Congratulations, Chief Engineer! Every rheostat console, conveyor diverter, and industrial mill across all ten granary sectors is operating at peak electrical harmony.
+        </p>
+        <div class="summary-grid">
+          <div class="summary-tile"><span class="label">Final Score</span><span class="value" id="victory-total-score">0</span></div>
+          <div class="summary-tile"><span class="label">Total Stars</span><span class="value" id="victory-total-stars">0 / 30</span></div>
+          <div class="summary-tile"><span class="label">Levels Cleared</span><span class="value" id="victory-levels-cleared">10 / 10</span></div>
+          <div class="summary-tile"><span class="label">Grain Processed</span><span class="value" id="victory-grain-total">0 kg</span></div>
+        </div>
+        <div class="modal-actions" style="justify-content:center;">
+          <button id="victory-btn-menu" class="btn btn-ghost" type="button">Main Menu</button>
+          <button id="victory-btn-play-again" class="btn btn-primary btn-lg" type="button">Play Again (Level 1)</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+    <div id="transition-curtain" class="transition-curtain"></div>
+  </div>
+
+  <!-- Scripts in Strict Dependency Order (file:// & static server compatible) -->
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/scoring.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/rheostat.js"></script>
+  <script defer src="js/machines.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/player.js"></script>
+  <script defer src="js/controls.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
